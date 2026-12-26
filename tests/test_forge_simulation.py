@@ -17,6 +17,26 @@ sim_path = os.path.join(os.path.dirname(__file__), '..', 'forge-simulation.py')
 with open(sim_path) as f:
     source = f.read()
 
+# forge-simulation.py imports torch and transformers at the top of the file.
+# These tests only exercise the trace generation logic, so the heavy
+# dependencies are stubbed out - the same approach test_forge_training_data.py
+# already uses for forge-test.py.
+import types as types_mod
+
+torch_stub = types_mod.ModuleType("torch")
+torch_stub.manual_seed = lambda *args, **kwargs: None
+torch_stub.nn = types_mod.ModuleType("torch.nn")
+torch_stub.optim = types_mod.ModuleType("torch.optim")
+torch_stub.optim.AdamW = type("AdamW", (), {})
+sys.modules.setdefault("torch", torch_stub)
+sys.modules.setdefault("torch.nn", torch_stub.nn)
+sys.modules.setdefault("torch.optim", torch_stub.optim)
+
+transformers_stub = types_mod.ModuleType("transformers")
+transformers_stub.AutoModelForCausalLM = type("AutoModelForCausalLM", (), {})
+transformers_stub.AutoTokenizer = type("AutoTokenizer", (), {})
+sys.modules.setdefault("transformers", transformers_stub)
+
 # Extract everything before the main() function call
 # We need the data structures and generate_trace, traces_to_training_pairs
 mod = types.ModuleType("forge_sim_fns")
